@@ -1,5 +1,11 @@
 # UptimePilot — Digital Solution9 Engineering Portfolio
 
+<!-- DS9-discovery -->
+**Website uptime monitoring and API monitoring tool — full-stack source code and local demo.**
+
+React and FastAPI; HTTP checks, uptime history and reliability reporting. Only monitor authorised endpoints. Explore the documented setup and scope before adapting it; local portfolio MVP, not a hosted production service.
+<!-- /DS9-discovery -->
+
 <!-- DS9-visitor-intro -->
 **When a service fails, the history should tell you something useful.**
 

@@ -1,5 +1,7 @@
 # UptimePilot — Digital Solution9 Engineering Portfolio
 
+[العربية](README.ar.md) · English edition
+
 <!-- DS9-discovery -->
 **Website uptime monitoring and API monitoring tool — full-stack source code and local demo.**
 

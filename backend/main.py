@@ -193,3 +193,26 @@ def reliability():
 
 from security import install_auth
 install_auth(app,DB)
+
+
+@app.get('/api/monitors/{monitor_id}/incidents')
+def observed_incidents(monitor_id:int,limit:int=100):
+    if not 1<=limit<=500:raise HTTPException(422,'Limit must be 1–500')
+    with db() as con:
+        if not con.execute('SELECT 1 FROM monitors WHERE id=?',(monitor_id,)).fetchone():raise HTTPException(404,'Monitor not found')
+        samples=rows(con.execute('SELECT id,ok,checked_at FROM checks WHERE monitor_id=? ORDER BY id DESC LIMIT ?',(monitor_id,limit+1)))
+    truncated=len(samples)>limit
+    samples=samples[:limit][::-1]
+    incidents=[]
+    active=None
+    for sample in samples:
+        if not sample['ok']:
+            if active is None:
+                active={'first_failed_check':sample['id'],'first_observed_failure':sample['checked_at'],'failed_checks':0,'left_boundary_unknown':truncated and sample==samples[0]}
+            active['failed_checks']+=1
+            active['last_observed_failure']=sample['checked_at']
+        elif active is not None:
+            incidents.append({**active,'first_observed_recovery':sample['checked_at'],'open':False})
+            active=None
+    if active is not None:incidents.append({**active,'first_observed_recovery':None,'open':True})
+    return {'monitor_id':monitor_id,'samples':len(samples),'truncated':truncated,'incidents':incidents,'scope':'Observed checks only; not continuous outage duration'}

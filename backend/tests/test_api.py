@@ -151,3 +151,15 @@ def test_status_probe_does_not_follow_redirects(monkeypatch):
     status=asyncio.run(status_from_pinned_address('http://example.com/status','example.com','93.184.215.14'))
     assert status==302
     assert count[0]==1
+
+
+def test_incident_timeline_from_synthetic_checks():
+    from main import db
+    with db() as con:
+        mid=con.execute("INSERT INTO monitors(name,url) VALUES('Incident QA','https://example.com')").lastrowid
+        con.executemany('INSERT INTO checks(monitor_id,status,latency_ms,ok) VALUES(?,?,?,?)',[(mid,200,10,1),(mid,503,10,0),(mid,503,10,0),(mid,200,10,1),(mid,500,10,0)])
+    r=client.get(f'/api/monitors/{mid}/incidents').json()
+    assert r['samples']==5 and len(r['incidents'])==2
+    assert r['incidents'][0]['failed_checks']==2 and not r['incidents'][0]['open']
+    assert r['incidents'][1]['open']
+    assert client.get(f'/api/monitors/{mid}/incidents',params={'limit':0}).status_code==422

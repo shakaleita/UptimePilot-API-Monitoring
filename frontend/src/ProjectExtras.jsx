@@ -75,7 +75,7 @@ export default function ProjectExtras({request,refresh}) {
     } catch(err) {setStatus(`Action failed: ${err.message}`);} finally {setLoading(false);}
   }
   useEffect(()=>{if(CONFIG.auto){load();}},[]);
-  return <section className="panel enhancements" id="insights" aria-label="Advanced project tools">
+  return <><section className="panel enhancements" id="insights" aria-label="Advanced project tools">
     <div className="panelhead"><div><span className="eyebrow">ADVANCED TOOLS / VERSION 0.3</span><h2>{CONFIG.title}</h2><p className="insight-description">{CONFIG.description}</p></div><span className="chip">Live API</span></div>
     <form className="insight-form" onSubmit={load}>
       <div className="insight-inputs"><FieldSet fields={CONFIG.fields} values={filters} update={update(setFilters)}/></div>
@@ -85,5 +85,10 @@ export default function ProjectExtras({request,refresh}) {
     <Result data={data}/>
     {CONFIG.action&&<div className="insight-action"><h3>{CONFIG.action.title}</h3><form onSubmit={perform} className="insight-form"><div className="insight-inputs"><FieldSet fields={CONFIG.action.fields} values={actionFields} update={update(setActionFields)}/></div><button className="secondary" disabled={loading} type="submit">{loading?'Working…':'Run action'}</button></form><Result data={result}/></div>}
     {status&&<p role="status" className="insight-status">{status}</p>}
-  </section>;
+  </section><ReviewedWorkflow request={request}/></>;
+}
+function ReviewedWorkflow({request}){
+ const [id,setId]=useState(''),[data,setData]=useState(null),[busy,setBusy]=useState(false),[status,setStatus]=useState('');
+ async function load(){setBusy(true);setData(null);try{if(!Number.isSafeInteger(Number(id))||Number(id)<1)throw Error('Enter a valid monitor ID');setData(await request('/api/monitors/'+Number(id)+'/incidents?limit=500'));setStatus('Loaded recorded observations.');}catch(e){setStatus(e.message)}finally{setBusy(false)}}
+ return <section className="panel"><span className="eyebrow">MONITORING / INCIDENTS</span><h2>Observed incident timeline</h2><p>Based on saved checks only. Does not estimate continuous outage duration or trigger network probes.</p><label>Monitor ID<input type="number" min="1" disabled={busy} value={id} onChange={e=>{setId(e.target.value);setData(null)}}/></label><button disabled={busy} onClick={load}>Review incident history</button>{data&&<div><h3>{data.incidents.length} incident sequences · {data.samples} recorded checks</h3>{data.truncated&&<p>Earlier checks excluded from this window.</p>}{data.incidents.map(x=><article className="result" key={x.first_failed_check}><b>{x.open?'Unresolved in recorded checks':'Recovery observed'}</b><p>First observed failure: {x.first_observed_failure}</p><p>Last observed failure: {x.last_observed_failure}</p><p>Failed checks: {x.failed_checks}</p><p>{x.first_observed_recovery?'First observed recovery: '+x.first_observed_recovery:'No subsequent successful check'}</p>{x.left_boundary_unknown&&<small>Incident may have begun before the review window.</small>}</article>)}</div>}<p role="status">{status}</p></section>
 }

@@ -138,7 +138,8 @@ def create_item(d:Monitor):
 async def check(id:int):
     with db() as c:m=c.execute('SELECT * FROM monitors WHERE id=?',(id,)).fetchone()
     if not m:raise HTTPException(404,'Monitor not found')
-    hostname, pinned_ip=valid_public_url(m['url'],require_allowlist=True)
+    # DNS resolution blocks, so keep it off the event loop.
+    hostname, pinned_ip=await asyncio.to_thread(valid_public_url,m['url'],require_allowlist=True)
     start=time.monotonic();status=None
     try:
         status=await status_from_pinned_address(m['url'],hostname,pinned_ip)
